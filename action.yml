@@ -1,0 +1,53 @@
+name: "ActionsGuard — CI Cost & Workflow Optimizer"
+description: "Calculate monthly GitHub Actions cost from your workflow YAML files and flag 40–80% savings opportunities on every PR."
+author: "ActionsGuard"
+branding:
+  icon: "shield"
+  color: "indigo"
+
+inputs:
+  workflows-dir:
+    description: "Directory containing GitHub Actions workflow YAML files"
+    required: false
+    default: ".github/workflows"
+  runs-per-day:
+    description: "Estimated average workflow runs per day"
+    required: false
+    default: "12"
+  avg-minutes-per-job:
+    description: "Estimated average duration per job in minutes"
+    required: false
+    default: "8"
+  api-url:
+    description: "ActionsGuard analyzer endpoint"
+    required: false
+    default: "https://actionsguard-app.goder-andras2006.workers.dev/api/analyze"
+  fail-over-monthly-usd:
+    description: "Optional monthly USD threshold; fail the check if estimated monthly spend exceeds this amount (0 = never fail)"
+    required: false
+    default: "0"
+
+outputs:
+  monthly-cost-usd:
+    description: "Estimated current monthly GitHub Actions cost in USD"
+    value: ${{ steps.audit.outputs.monthly_cost_usd }}
+  potential-savings-usd:
+    description: "Estimated monthly savings in USD after applying ActionsGuard optimizations"
+    value: ${{ steps.audit.outputs.potential_savings_usd }}
+  findings-count:
+    description: "Total number of cost-saving findings across scanned workflows"
+    value: ${{ steps.audit.outputs.findings_count }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run ActionsGuard Workflow Cost Audit
+      id: audit
+      shell: bash
+      env:
+        AG_WORKFLOWS_DIR: ${{ inputs.workflows-dir }}
+        AG_RUNS_PER_DAY: ${{ inputs.runs-per-day }}
+        AG_AVG_MINS: ${{ inputs.avg-minutes-per-job }}
+        AG_API_URL: ${{ inputs.api-url }}
+        AG_FAIL_THRESHOLD: ${{ inputs.fail-over-monthly-usd }}
+      run: node "${{ github.action_path }}/audit.mjs"

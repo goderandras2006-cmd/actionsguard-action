@@ -1,28 +1,49 @@
 # ActionsGuard GitHub Action
 
-Stop waking up to surprise $300+ GitHub Actions bills. Add ActionsGuard to any repository to calculate your estimated monthly CI cost from `.github/workflows/*.yml` and highlight 40–80% savings opportunities directly in your GitHub Actions Job Summary.
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-ActionsGuard-6366f1?logo=github)](https://github.com/marketplace/actions/actionsguard-ci-cost-security-audit)
+[![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-10b981)](https://actionsguard-app.goder-andras2006.workers.dev/guides/github-actions-security-checklist)
+[![15 Security & Cost Rules](https://img.shields.io/badge/Rules-15%20Security%20%26%20Cost-0f172a)](https://actionsguard-app.goder-andras2006.workers.dev/reports/state-of-github-actions-security-2026)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Try the free calculator in the browser: [ActionsGuard YAML optimizer](https://actionsguard-app.goder-andras2006.workers.dev/optimizer).
+Catch **GitHub Actions security flaws** (unpinned third-party actions, overly broad `GITHUB_TOKEN` permissions, `pull_request_target` checkouts, `secrets: inherit`) and **runaway CI cost waste** (missing `timeout-minutes`, missing `concurrency` cancellation, uncached dependencies, macOS runner waste) on every pull request — with native **SARIF 2.1.0** upload to GitHub Code Scanning.
 
-## Usage
+- **Free browser YAML scanner (no login):** [actionsguard-app.goder-andras2006.workers.dev/optimizer](https://actionsguard-app.goder-andras2006.workers.dev/optimizer)
+- **2026 50-Repo Security Benchmark:** [State of GitHub Actions Security 2026](https://actionsguard-app.goder-andras2006.workers.dev/reports/state-of-github-actions-security-2026)
+- **YAML Hardening Checklist:** [GitHub Actions Security Checklist](https://actionsguard-app.goder-andras2006.workers.dev/guides/github-actions-security-checklist)
+
+## Quick Start (Security + Cost Audit + SARIF)
 
 ```yaml
-name: CI Cost Audit
+name: ActionsGuard Audit
 on:
   pull_request:
     paths:
       - ".github/workflows/**"
 
+permissions:
+  contents: read
+  security-events: write
+
 jobs:
-  cost-guard:
+  actionsguard:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       - uses: goderandras2006-cmd/actionsguard-action@v1
         with:
           runs-per-day: "15"
           avg-minutes-per-job: "10"
+          sarif-file: "actionsguard.sarif"
           fail-over-monthly-usd: "0"
+
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: "actionsguard.sarif"
 ```
 
 ## Inputs
@@ -32,6 +53,8 @@ jobs:
 | `workflows-dir` | `.github/workflows` | Directory containing workflow YAML files |
 | `runs-per-day` | `12` | Estimated average workflow runs per day |
 | `avg-minutes-per-job` | `8` | Estimated average duration per job in minutes |
+| `api-url` | `https://actionsguard-app.goder-andras2006.workers.dev/api/analyze` | ActionsGuard analyzer endpoint |
+| `sarif-file` | `""` | Optional path to write a SARIF 2.1.0 report for GitHub Code Scanning |
 | `fail-over-monthly-usd` | `0` | Fail the check if estimated monthly spend exceeds this amount (`0` = never fail) |
 
 ## Outputs
@@ -41,22 +64,9 @@ jobs:
 | `monthly-cost-usd` | Estimated current monthly GitHub Actions cost in USD |
 | `potential-savings-usd` | Estimated monthly savings in USD after optimizations |
 | `findings-count` | Total number of cost-saving findings |
+| `guard-findings-count` | Total number of security & cost guard findings (15 rules: AG001–AG015) |
 
-## 7 optimization rules
+## 15 Built-In Guard Rules (AG001–AG015)
 
-1. Move non-Apple lint and unit-test jobs off 10x `macos-latest` onto `ubuntu-latest`, and keep `xcodebuild` and signing on macOS.
-2. Stop duplicate `push` + `pull_request` runs on the same pull-request branch.
-3. Add `concurrency` with `cancel-in-progress: true` so newer commits cancel stale runs.
-4. Add dependency caching (`cache: npm`, `pip`, or `go`) and Docker layer caching (`type=gha`).
-5. Set a safe `timeout-minutes` so a hung macOS job cannot run for 6 hours.
-6. Add `paths-ignore` for `**.md` and `docs/**` commits.
-7. Guard high-frequency cron schedules (for example `*/15 * * * *`) against runaway weekend spend.
-
-## Full Org Monitoring & Slack Alerts
-
-Need real-time 70%/90% Slack budget alerts across all repositories in your GitHub Org?
-Upgrade to **ActionsGuard Pro ($19/mo)** or **Org ($49/mo)** at https://actionsguard-app.goder-andras2006.workers.dev/#pricing.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+- **Security:** `AG001` Unpinned third-party action (missing SHA), `AG002` Broad/missing `GITHUB_TOKEN` permissions, `AG003` `pull_request_target` untrusted checkout, `AG004` Script injection, `AG009` `secrets: inherit`, `AG010` `actions/checkout` credentials left on disk, `AG011` Self-hosted runner on PR, `AG012` Deprecated Node 16 action, `AG013` Hardcoded secret pattern.
+- **Cost & Reliability:** `AG005` Missing concurrency cancellation, `AG006` Missing `timeout-minutes`, `AG007` Expensive macOS/Windows runner for lightweight job, `AG008` Missing dependency cache, `AG014` Matrix without `max-parallel`, `AG015` Artifact upload without `retention-days`.

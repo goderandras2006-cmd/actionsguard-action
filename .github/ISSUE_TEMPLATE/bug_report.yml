@@ -1,0 +1,30 @@
+name: Bug report
+description: Report a bug in ActionsGuard GitHub Action
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Sample workflow YAML (optional)
+      description: Paste a minimal redacted workflow that triggers the issue (remove any secrets or internal URLs).
+      render: yaml
+  - type: input
+    id: version
+    attributes:
+      label: Action version
+      placeholder: "v1 / v1.2.0"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      render: shell

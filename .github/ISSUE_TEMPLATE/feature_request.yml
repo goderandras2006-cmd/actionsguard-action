@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest a new guard rule, cost calculation improvement, or output format
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What CI cost or security issue are you trying to catch?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed behavior
+      description: How should ActionsGuard detect or report it?
+    validations:
+      required: true

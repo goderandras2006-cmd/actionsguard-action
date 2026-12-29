@@ -1,0 +1,49 @@
+# Example: Python CI with ActionsGuard Monthly Spend Gate
+name: Python CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: pytest
+
+  ci-budget-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Enforce monthly GitHub Actions cost cap
+        id: guard
+        uses: goderandras2006-cmd/actionsguard-action@v1
+        with:
+          runs-per-day: 15
+          avg-minutes-per-job: 7
+          fail-over-monthly-usd: 150
+      - name: Print outputs
+        run: |
+          echo "Estimated monthly cost: $${{ steps.guard.outputs.monthly-cost-usd }}"
+          echo "Potential savings: $${{ steps.guard.outputs.potential-savings-usd }}"
+          echo "Security score: ${{ steps.guard.outputs.security-score }}/100"

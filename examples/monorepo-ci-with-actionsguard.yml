@@ -1,0 +1,33 @@
+# Example: Monorepo CI with Path Filters + Scheduled Weekly ActionsGuard Audit
+name: ActionsGuard Workflow Audit
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/**"
+  schedule:
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit-workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Audit all monorepo workflows
+        uses: goderandras2006-cmd/actionsguard-action@v1
+        with:
+          workflows-dir: .github/workflows
+          runs-per-day: 40
+          avg-minutes-per-job: 10
+          fail-over-monthly-usd: 500

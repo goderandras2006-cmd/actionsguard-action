@@ -1,5 +1,5 @@
 name: "ActionsGuard — CI Cost & Workflow Optimizer"
-description: "Calculate monthly GitHub Actions cost from your workflow YAML files and flag 40–80% savings opportunities on every PR."
+description: "Calculate monthly GitHub Actions cost from your workflow YAML files and run 22 security & cost guard rules on every PR."
 author: "ActionsGuard"
 branding:
   icon: "shield"
@@ -21,15 +21,19 @@ inputs:
   api-url:
     description: "ActionsGuard analyzer endpoint"
     required: false
-    default: "https://actionsguard-app.goder-andras2006.workers.dev/api/analyze"
+    default: "https://getactionsguard.pages.dev/api/analyze"
   sarif-file:
-    description: "Optional path to write a SARIF 2.1.0 file with all security and cost guard findings (upload it with github/codeql-action/upload-sarif)"
+    description: "Optional path to write a SARIF 2.1.0 file with all 22 security and cost guard findings (upload with github/codeql-action/upload-sarif)"
     required: false
     default: ""
   fail-over-monthly-usd:
     description: "Optional monthly USD threshold; fail the check if estimated monthly spend exceeds this amount (0 = never fail)"
     required: false
     default: "0"
+  timeout-ms:
+    description: "HTTP request timeout per API call in milliseconds"
+    required: false
+    default: "15000"
 
 outputs:
   monthly-cost-usd:
@@ -42,13 +46,16 @@ outputs:
     description: "Total number of cost-saving findings across scanned workflows"
     value: ${{ steps.audit.outputs.findings_count }}
   guard-findings-count:
-    description: "Total number of security and cost guard findings (15 rules) across scanned workflows"
+    description: "Total number of security and cost guard findings (22 rules: AG001-AG022) across scanned workflows"
     value: ${{ steps.audit.outputs.guard_findings_count }}
+  security-score:
+    description: "Average workflow security & cost guard score (0-100) across scanned workflows"
+    value: ${{ steps.audit.outputs.security_score }}
 
 runs:
   using: "composite"
   steps:
-    - name: Run ActionsGuard Workflow Cost Audit
+    - name: Run ActionsGuard Workflow Cost & Security Audit
       id: audit
       shell: bash
       env:
@@ -58,4 +65,5 @@ runs:
         AG_API_URL: ${{ inputs.api-url }}
         AG_FAIL_THRESHOLD: ${{ inputs.fail-over-monthly-usd }}
         AG_SARIF_FILE: ${{ inputs.sarif-file }}
+        AG_TIMEOUT_MS: ${{ inputs.timeout-ms }}
       run: node "${{ github.action_path }}/audit.mjs"

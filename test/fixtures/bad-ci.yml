@@ -1,0 +1,10 @@
+name: Expensive Insecure CI
+
+on: [push, pull_request]
+
+jobs:
+  lint-and-test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v2
+      - run: npm install && npm test
